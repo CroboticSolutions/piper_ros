@@ -59,13 +59,13 @@ class AgxArmBackend:
     def check_firmware(self, final=True, timeout=1.0):
         """True/False = firmware matches/does not match the profile, None = no answer.
 
-        final=False: a miss is only logged at info level (the caller retries later)."""
+        final=False: a miss is logged at info level; final=None: not logged (polling)."""
         from pyAgxArm import ArmModel, resolve_firmware_profile
         info = self.arm.get_firmware(timeout=timeout)
         if info is None:
             if final:
                 self._log('warn', 'Firmware did not answer; profile %s not verified' % self.firmware)
-            else:
+            elif final is False:
                 self._log('info', 'Firmware did not answer yet; will retry once feedback flows')
             return None
         # Use only software_version: the raw string continues with the production
