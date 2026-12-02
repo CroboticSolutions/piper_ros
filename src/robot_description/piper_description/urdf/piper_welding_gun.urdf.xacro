@@ -23,12 +23,12 @@
       <geometry><mesh filename="package://piper_description/meshes/welding_gun/AgileX_PiPER_Flange.stl" scale="0.001 0.001 0.001"/></geometry>
       <material name="piper_flange_metal"><color rgba="0.55 0.57 0.60 1"/></material>
     </visual>
-    <!-- Real robot: end effector excluded from collision checking (operator request 2026-10-05). -->
-    <xacro:if value="$(arg simulation)">
-      <collision>
-        <geometry><mesh filename="package://piper_description/meshes/welding_gun/AgileX_PiPER_Flange.stl" scale="0.001 0.001 0.001"/></geometry>
-      </collision>
-    </xacro:if>
+    <!-- Collision on the real robot too (2026-12-02, user request): it was off since
+         2026-10-05 together with the gun; the gun came back on 2026-11-17, the flange
+         and the wrist camera never touch the workpiece, so MoveIt should keep them clear. -->
+    <collision>
+      <geometry><mesh filename="package://piper_description/meshes/welding_gun/AgileX_PiPER_Flange.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
     <inertial>
       <origin xyz="0 0 0.0044"/>
       <mass value="0.05"/>

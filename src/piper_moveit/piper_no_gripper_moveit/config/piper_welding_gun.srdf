@@ -38,4 +38,9 @@
     <disable_collisions link1="link6" link2="piper_flange" reason="Adjacent"/>
     <disable_collisions link1="piper_flange" link2="piper_welding_gun" reason="Adjacent"/>
     <disable_collisions link1="link6" link2="piper_welding_gun" reason="Adjacent"/>
+    <!-- Wrist camera (Gemini 336L, real prefix "gemini") on link5: the mount pair only.
+         Flange and camera collision on the real robot since 2026-12-02; 20000 random arm
+         states: zero contacts with link5/link6/flange/gun, real contacts only with
+         base_link/link1/link2, which stay checked. -->
+    <disable_collisions link1="gemini_link" link2="link5" reason="Adjacent"/>
 </robot>

@@ -43,13 +43,12 @@
         <geometry><mesh filename="${gemini_mesh}"/></geometry>
         <material name="gemini_336l_black"><color rgba="0.1 0.1 0.1 1"/></material>
       </visual>
-      <!-- Like the gun: no collision geometry on the real robot (operator request 2026-10-05). -->
-      <xacro:if value="${use_nominal_extrinsics}">
-        <collision>
-          <origin xyz="-0.011715 -0.0475 -0.014311" rpy="0 0 0"/>
-          <geometry><mesh filename="${gemini_mesh}"/></geometry>
-        </collision>
-      </xacro:if>
+      <!-- Collision on the real robot too (2026-12-02, user request; off since 2026-10-05):
+           MoveIt keeps the camera body clear of the part, fixtures and the robot. -->
+      <collision>
+        <origin xyz="-0.011715 -0.0475 -0.014311" rpy="0 0 0"/>
+        <geometry><mesh filename="${gemini_mesh}"/></geometry>
+      </collision>
       <inertial>
         <origin xyz="0.0029 0.0006 0.0141"/>
         <mass value="0.12"/>
