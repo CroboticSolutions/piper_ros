@@ -8,6 +8,8 @@ from rclpy.executors import MultiThreadedExecutor
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, Empty
 from piper.command_guard import CommandGuard
+from piper.can_diagnostics import FeedbackMonitor
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from piper.sdk_backend import ERR_FIELDS, create_backend, fresh
 import time
 import threading
@@ -87,6 +89,10 @@ class PiperRosNode(Node):
         self.arm.connect()
 
         self.guard = CommandGuard(self.gripper_exist)
+        # CAN feedback health on /diagnostics (1 Hz): rate/age, firmware error bits, guard.
+        self.feedback_monitor = FeedbackMonitor(self.can_port, ERR_FIELDS)
+        self.diag_pub = self.create_publisher(DiagnosticArray, '/diagnostics', 10)
+        self.create_timer(1.0, self.publish_diagnostics)
         if self.guarded:
             self.create_subscription(JointState, '/joint_states', self.measured_callback, 1)
             self.create_subscription(Bool, '/piper/hardware_ready', self.ready_callback, 1)
@@ -154,6 +160,8 @@ class PiperRosNode(Node):
                 self.PublishArmCtrlAndGripper()
                 self.PublishArmEndPose()
             else:
+                self.feedback_monitor.lost = True
+                self.publish_diagnostics()
                 self.get_logger().error(f"{self.can_port} is loss")
                 self.get_logger().error(f"exit...")
                 self.hold(True, f'{self.can_port} lost')
@@ -165,6 +173,7 @@ class PiperRosNode(Node):
         status = self.arm.status()
         if status is None:
             return
+        self.feedback_monitor.status = status
         arm_status = PiperStatusMsg()
         arm_status.ctrl_mode = status.ctrl_mode
         arm_status.arm_status = status.arm_status
@@ -203,10 +212,26 @@ class PiperRosNode(Node):
         self.joint_states_feedback.header.stamp = self.joint_states.header.stamp
         # 发布所有消息
         if any(abs(pos) > 3.5 for pos in self.joint_states_feedback.position):
+            self.feedback_monitor.abnormal_value()
             self.get_logger().warn("Joint state abnormal: value exceeds ±3.5 rad")
         else:
             self.joint_feedback_pub.publish(self.joint_states_feedback)
             self.joint_pub.publish(self.joint_states)
+            self.feedback_monitor.frame(max(joints[1], motors[2]))
+
+    def publish_diagnostics(self):
+        try:
+            checks = self.feedback_monitor.statuses(self.guard, self.guarded, self._PiperRosNode__enable_flag)
+            array = DiagnosticArray()
+            array.header.stamp = self.get_clock().now().to_msg()
+            for check in checks:
+                array.status.append(DiagnosticStatus(
+                    level=bytes([check['level']]), name=f'{self.get_name()}: {check["name"]}',
+                    hardware_id=f'piper/{self.can_port}', message=check['message'],
+                    values=[KeyValue(key=k, value=v) for k, v in check['values'].items()]))
+            self.diag_pub.publish(array)
+        except Exception as exc:  # diagnostics must never stop the CAN loop
+            self.get_logger().warn(f'Diagnostics publish failed: {exc}', throttle_duration_sec=30.0)
 
     def PublishArmCtrlAndGripper(self):
         joints = self.arm.joint_ctrl()
