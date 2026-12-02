@@ -48,17 +48,26 @@ class AgxArmBackend:
         self.arm.connect()
         if self.gripper_exist:
             self.effector = self.arm.init_effector('agx_gripper')
-        self.check_firmware()
+        # Right after connect the arm usually does not answer yet (no feedback for 1-2 s),
+        # so a miss here is retried by the node once CAN feedback flows (see
+        # piper_ctrl_single_node.retry_firmware_check); it used to stay unverified.
+        self.check_firmware(final=False)
 
     def close(self):
         self.arm.disconnect()
 
-    def check_firmware(self):
+    def check_firmware(self, final=True, timeout=1.0):
+        """True/False = firmware matches/does not match the profile, None = no answer.
+
+        final=False: a miss is only logged at info level (the caller retries later)."""
         from pyAgxArm import ArmModel, resolve_firmware_profile
-        info = self.arm.get_firmware(timeout=1.0)
+        info = self.arm.get_firmware(timeout=timeout)
         if info is None:
-            self._log('warn', 'Firmware did not answer; profile %s not verified' % self.firmware)
-            return
+            if final:
+                self._log('warn', 'Firmware did not answer; profile %s not verified' % self.firmware)
+            else:
+                self._log('info', 'Firmware did not answer yet; will retry once feedback flows')
+            return None
         # Use only software_version: the raw string continues with the production
         # date (S-V1.8-6 + 260127) and would otherwise resolve to the wrong profile.
         software = info['software_version'].strip('\0 ')
@@ -66,6 +75,7 @@ class AgxArmBackend:
         level = 'info' if profile == self.firmware else 'error'
         self._log(level, f'Firmware {software} -> pyAgxArm profile {profile}, '
                          f'configured {self.firmware}')
+        return profile == self.firmware
 
     def _log(self, level, text):
         if self.logger is not None:

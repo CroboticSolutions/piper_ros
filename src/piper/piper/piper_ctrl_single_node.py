@@ -91,6 +91,10 @@ class PiperRosNode(Node):
         self.guard = CommandGuard(self.gripper_exist)
         # CAN feedback health on /diagnostics (1 Hz): rate/age, firmware error bits, guard.
         self.feedback_monitor = FeedbackMonitor(self.can_port, ERR_FIELDS)
+        # Firmware/profile check retried after feedback flows (connect() is too early).
+        self.firmware_attempts = 0
+        self.firmware_next_try = 0.0
+        self.firmware_thread = None
         self.diag_pub = self.create_publisher(DiagnosticArray, '/diagnostics', 10)
         self.create_timer(1.0, self.publish_diagnostics)
         if self.guarded:
@@ -155,10 +159,15 @@ class PiperRosNode(Node):
                 rclpy.shutdown()
 
             if self.arm.is_ok():
-                self.PublishArmState()
-                self.PublishArmJointAndGripper()
-                self.PublishArmCtrlAndGripper()
-                self.PublishArmEndPose()
+                try:
+                    self.PublishArmState()
+                    self.PublishArmJointAndGripper()
+                    self.PublishArmCtrlAndGripper()
+                    self.PublishArmEndPose()
+                except Exception:
+                    if not rclpy.ok():
+                        return  # shutdown raced this thread: the publishers are gone (no traceback)
+                    raise
             else:
                 self.feedback_monitor.lost = True
                 self.publish_diagnostics()
@@ -219,7 +228,42 @@ class PiperRosNode(Node):
             self.joint_pub.publish(self.joint_states)
             self.feedback_monitor.frame(max(joints[1], motors[2]))
 
+    def retry_firmware_check(self):
+        """Ask for the firmware version again once CAN feedback is fresh and no command
+        stream is active (the query must not delay commands); up to 3 tries, 5 s apart."""
+        check = getattr(self.arm, 'check_firmware', None)
+        if check is None or self.feedback_monitor.firmware is not None or self.firmware_attempts >= 3:
+            return
+        now = time.time()
+        stamp = self.feedback_monitor.last_stamp
+        if now < self.firmware_next_try or stamp is None or now - stamp > 0.25 or self.guard.active:
+            return
+        if self.firmware_thread is not None and self.firmware_thread.is_alive():
+            return
+        self.firmware_attempts += 1
+        self.firmware_next_try = now + 5.0
+        final = self.firmware_attempts >= 3
+
+        def run():
+            if not self.can_command_lock.acquire(blocking=False):
+                return
+            try:
+                result = check(final=final, timeout=1.0)
+            except Exception as exc:  # the SDK must not take the node down over a version query
+                self.get_logger().warn(f'Firmware check failed: {exc}')
+                return
+            finally:
+                self.can_command_lock.release()
+            if result is not None:
+                self.feedback_monitor.firmware = 'matches profile' if result else 'PROFILE MISMATCH'
+            elif final:
+                self.feedback_monitor.firmware = 'not verified (no answer)'
+
+        self.firmware_thread = threading.Thread(target=run, daemon=True)
+        self.firmware_thread.start()
+
     def publish_diagnostics(self):
+        self.retry_firmware_check()
         try:
             checks = self.feedback_monitor.statuses(self.guard, self.guarded, self._PiperRosNode__enable_flag)
             array = DiagnosticArray()

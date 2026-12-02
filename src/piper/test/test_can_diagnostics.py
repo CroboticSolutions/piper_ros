@@ -50,3 +50,36 @@ def test_latched_guard_is_error():
     guard = NS(ready=True, active=False, stopped=True, teaching=False, healthy=lambda now: True)
     checks = by_name(FeedbackMonitor('can0', FIELDS).statuses(guard, guarded=True, now=1.0))
     assert checks['command_guard']['level'] == 2
+
+
+def test_firmware_mismatch_is_an_arm_status_error():
+    m = FeedbackMonitor('can0', FIELDS)
+    m.status = NS(err_code=0, joint_1_angle_limit=False, communication_status_joint_1=False)
+    m.firmware = 'PROFILE MISMATCH'
+    check = by_name(m.statuses(now=1.0))['arm_status']
+    assert check['level'] == 2 and 'profile' in check['message']
+    m.firmware = 'matches profile'
+    check = by_name(m.statuses(now=1.0))['arm_status']
+    assert check['level'] == 0 and check['values']['firmware'] == 'matches profile'
+
+
+def test_backend_firmware_check_returns_none_true_false(monkeypatch):
+    import sys
+    import types
+    from piper import sdk_backend
+
+    fake = types.SimpleNamespace(ArmModel=types.SimpleNamespace(PIPER='piper'),
+                                 resolve_firmware_profile=lambda model, sw: 'v183' if '1.8' in sw else 'v170')
+    monkeypatch.setitem(sys.modules, 'pyAgxArm', fake)
+    logs = []
+    backend = sdk_backend.AgxArmBackend.__new__(sdk_backend.AgxArmBackend)
+    backend.firmware = 'v183'
+    backend.logger = types.SimpleNamespace(info=lambda t: logs.append(('info', t)),
+                                           warn=lambda t: logs.append(('warn', t)),
+                                           error=lambda t: logs.append(('error', t)))
+    answers = iter([None, None, {'software_version': 'S-V1.8-6'}, {'software_version': 'S-V1.7-2'}])
+    backend.arm = types.SimpleNamespace(get_firmware=lambda timeout: next(answers))
+    assert backend.check_firmware(final=False) is None and logs[-1][0] == 'info'
+    assert backend.check_firmware(final=True) is None and logs[-1][0] == 'warn'
+    assert backend.check_firmware() is True
+    assert backend.check_firmware() is False and logs[-1][0] == 'error'

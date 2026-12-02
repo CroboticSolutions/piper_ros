@@ -26,6 +26,7 @@ class FeedbackMonitor:
         self.abnormal: collections.deque = collections.deque()
         self.status: Any = None
         self.lost = False
+        self.firmware: str | None = None   # set by the node's firmware check
 
     def frame(self, stamp: float, now: float | None = None) -> None:
         now = time.time() if now is None else now
@@ -74,8 +75,12 @@ class FeedbackMonitor:
                       "arm_status": str(getattr(status, "arm_status", "")),
                       "motion_status": str(getattr(status, "motion_status", "")),
                       "teach_status": str(getattr(status, "teach_status", "")),
-                      "err_code": str(err_code)}
-            if errors or err_code:
+                      "err_code": str(err_code),
+                      "firmware": self.firmware or "not checked yet"}
+            if self.firmware == 'PROFILE MISMATCH':
+                out.append({"name": "arm_status", "level": 2, "values": values,
+                            "message": "Firmware does not match the configured SDK profile (agx_firmware)"})
+            elif errors or err_code:
                 message = "Firmware errors: " + (", ".join(errors) if errors else f"err_code {err_code}")
                 out.append({"name": "arm_status", "level": 2, "message": message, "values": values})
             else:
