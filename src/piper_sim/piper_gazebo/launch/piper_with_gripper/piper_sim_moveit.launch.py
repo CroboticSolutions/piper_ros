@@ -31,22 +31,17 @@ from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 from ament_index_python.packages import get_package_share_directory
+from hand_eye_calibration import calibration_store, robot_mounts
 from moveit_configs_utils import MoveItConfigsBuilder
 
 
 def _calibration_file(mount, default_name):
-    """Active calibration of this robot for a mount, else the repo default.
-
-    Same convention as hand_eye_calibration/calibration_store.py; GUI Apply
-    writes a new version there and repoints current.yaml.
-    """
-    store = os.path.join(
-        os.path.expanduser(os.environ.get("ARMS_CALIBRATION_DIR", "~/.ros/calibration")),
-        os.environ.get("ARMS_ROBOT_ID", "piper"), mount, "current.yaml")
-    if os.path.exists(store):
-        return store
-    return os.path.join(get_package_share_directory("piper_description"),
-                        "config", "calibration", default_name)
+    """Active calibration of this robot ($ARMS_ROBOT_ID, default piper) for a mount, else
+    the piper_description default (hand_eye_calibration/robot_mounts.py, the resolver every
+    robot's launch files, the Apply CLIs and the GUI share). GUI Apply writes a new version
+    in the store and repoints current.yaml."""
+    return robot_mounts.calibration_file(
+        "piper_description", calibration_store.robot_or_env("piper"), mount, default_name)
 
 
 def _camera_parent_link(wrist_camera, calibration_args):

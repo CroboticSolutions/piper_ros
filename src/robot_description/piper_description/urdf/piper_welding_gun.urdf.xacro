@@ -90,10 +90,10 @@
                                          calibration_file="$(arg femto_calibration)"/>
   </xacro:if>
   <xacro:if value="${'$(arg wrist_camera)' == 'gemini_336l'}">
-    <xacro:include filename="$(find piper_description)/urdf/include/piper_gemini_336l_handeye_macros.xacro"/>
+    <xacro:include filename="$(find hand_eye_calibration)/urdf/gemini_336l_handeye.xacro"/>
     <!-- Real: driver frames gemini_* (camera_name:=gemini). Sim: prefix camera, so the
          shared Gazebo wrist sensors below attach to camera_color_frame/camera_depth_frame. -->
-    <xacro:piper_mount_gemini_336l_handeye default_parent_link="$(arg gemini_parent_link)"
+    <xacro:gemini_336l_handeye_mount default_parent_link="$(arg gemini_parent_link)"
                                           prefix="${'camera' if '$(arg simulation)' == 'true' else 'gemini'}"
                                           use_nominal_extrinsics="$(arg simulation)"
                                           calibration_file="$(arg gemini_calibration)"/>

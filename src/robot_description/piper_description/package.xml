@@ -17,6 +17,8 @@
   <exec_depend>depthai_descriptions_v3</exec_depend>
   <exec_depend>realsense2_description</exec_depend>
   <exec_depend>orbbec_description</exec_depend>
+  <!-- urdf/gemini_336l_handeye.xacro (Gemini mount) and robot_mounts.py (calibration store) -->
+  <exec_depend>hand_eye_calibration</exec_depend>
   <exec_depend>xacro</exec_depend>
   
   <test_depend>ament_lint_auto</test_depend>
