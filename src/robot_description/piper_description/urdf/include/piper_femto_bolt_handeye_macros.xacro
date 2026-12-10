@@ -8,7 +8,7 @@
   loaded from calibration_file, a YAML with a `real` and a `nominal` origin:
     - normally the robot's active calibration
       ~/.ros/calibration/<robot_id>/femto_bolt_handeye/current.yaml, written by
-      GUI Apply / handeye_welding_gun_apply (hand_eye_calibration/calibration_store.py);
+      GUI Apply / handeye_apply (hand_eye_calibration/calibration_store.py);
     - otherwise piper_description/config/calibration/femto_bolt_handeye_default.yaml.
   Real: the optical pose re-expressed through the driver's own depth->colour
   extrinsics. Nominal (simulation): the same optical pose through the nominal

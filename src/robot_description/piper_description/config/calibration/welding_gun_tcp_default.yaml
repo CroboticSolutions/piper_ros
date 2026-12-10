@@ -9,9 +9,12 @@ child_link: arm_tcp
 # WeldTorch_Assembly.stl wire tip from CAD (2026-11-24, mesh turned 135 deg about the
 # flange axis): wire axis (0.7132, 0, 0.7010) in link6, 45.5 deg from the flange axis.
 # TCP = nozzle end + 15 mm wire stickout. Real robot uses this until a TCP calibration is applied.
+# wire_axis_tcp: the wire in the arm_tcp frame (+X); Apply keeps it on the calibrated wire.
 real:
   xyz: "0.000275 0 0.176808"
   rpy: "0 -0.7767800740 0"
+  wire_axis_tcp: [1.0, 0.0, 0.0]
 sim:
   xyz: "0.000275 0 0.176808"
   rpy: "0 -0.7767800740 0"
+  wire_axis_tcp: [1.0, 0.0, 0.0]
