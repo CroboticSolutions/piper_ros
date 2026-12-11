@@ -545,6 +545,10 @@
     <parent link="gripper_base" />
     <child link="arm_tcp" />
   </joint>
+  <!-- Welding frame contract (weld_frames): base_link, weld_flange (link6, +Z out of the
+       flange), weld_tcp (= arm_tcp; the gripper approach axis +Z stands in for the wire). -->
+  <xacro:include filename="$(find weld_frames)/urdf/weld_frames.xacro"/>
+  <xacro:weld_frames flange="link6" flange_rpy="0 0 0" tcp="arm_tcp" wire_axis="0 0 1"/>
 
 <!-- controller -->
   <xacro:macro name="transmission_block" params="tran_name joint_name motor_name">

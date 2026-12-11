@@ -83,6 +83,12 @@
     <parent link="piper_welding_gun"/><child link="arm_tcp"/>
     <origin xyz="${tcp_origin['xyz']}" rpy="${tcp_origin['rpy']}"/>
   </joint>
+  <!-- Welding frame contract (weld_frames): base_link, weld_flange (link6, +Z out of the
+       flange), weld_tcp (arm_tcp turned so +Z is the wire; wire = wire_axis_tcp of the TCP
+       calibration, else the gun's nominal arm_tcp +X). -->
+  <xacro:include filename="$(find weld_frames)/urdf/weld_frames.xacro"/>
+  <xacro:weld_frames flange="link6" flange_rpy="0 0 0" tcp="arm_tcp"
+                     wire_axis="${tcp_origin.get('wire_axis_tcp', [1.0, 0.0, 0.0])}"/>
   <xacro:if value="${'$(arg wrist_camera)' == 'femto_bolt'}">
     <xacro:include filename="$(find piper_description)/urdf/include/piper_femto_bolt_handeye_macros.xacro"/>
     <xacro:piper_mount_femto_bolt_handeye default_parent_link="$(arg femto_parent_link)"
