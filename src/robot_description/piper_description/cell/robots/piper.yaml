@@ -13,6 +13,8 @@ calibration:
   package: piper_description   # config/calibration/*_default.yaml
   store_robot: piper
   store_robot_env: ARMS_ROBOT_ID
+options:
+  real: {address: can0}         # CAN interface
 controllers:
   sim: package://piper_gazebo/config/ros2_no_gripper_controllers.yaml
   real: package://piper_no_gripper_moveit/config/ros2_welding_gun_controllers.yaml
@@ -33,3 +35,22 @@ moveit:
   controllers: package://piper_no_gripper_moveit/config/moveit_controllers.yaml
   notool_tip: link6
   pipelines: [ompl, pilz_industrial_motion_planner]
+bringup:
+  sim:
+    world: package://piper_gazebo/worlds/piper.sdf
+    entity: piper
+    resource_packages: [piper_description, orbbec_description]
+    bridge:
+      camera: package://piper_gazebo/config/piper_d435_bridge.yaml
+      no_camera: package://piper_gazebo/config/piper_gz_bridge_clock_only.yaml
+    controllers: [joint_state_broadcaster, arm_controller]
+    nodes:
+      # Gazebo depth -> stereo-like depth + colour cloud on /piper/camera/*.
+      - {package: piper_gazebo, executable: d435_depth_processing.py, when: camera}
+  real:
+    controllers: [joint_state_broadcaster, arm_controller]
+    launches:
+      # CAN driver (pyAgxArm); ros2_control's PiperCommandBridge talks to it over topics.
+      - package: piper
+        launch: start_single_piper.launch.py
+        args: {can_port: "{address}", gripper_exist: "false"}
