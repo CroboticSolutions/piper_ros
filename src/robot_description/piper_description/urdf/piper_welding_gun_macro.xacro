@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<!--
+  PIPER WELDING GUN (AgileX flange + WeldTorch_Assembly + wire-tip TCP arm_tcp), one definition
+  for the legacy description (piper_welding_gun.urdf.xacro) and the cell description.
+    piper_welding_gun(parent, tcp_origin)  parent: the arm flange (link6); tcp_origin: {xyz, rpy}
+        of arm_tcp in piper_welding_gun from the welding_gun_tcp calibration.
+    cell_tool(cell, tool)                  cell description entry (tool component piper_welding_gun).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="piper_welding_gun" params="parent tcp_origin">
+    <!-- AgileX PiPER flange (STL in mm): mounting face on link6 at Z=0, top recess Ø40.5 x 6 mm. -->
+    <link name="piper_flange">
+      <visual>
+        <geometry><mesh filename="package://piper_description/meshes/welding_gun/AgileX_PiPER_Flange.stl" scale="0.001 0.001 0.001"/></geometry>
+        <material name="piper_flange_metal"><color rgba="0.55 0.57 0.60 1"/></material>
+      </visual>
+      <!-- Collision on the real robot too (2026-12-02, user request): it was off since
+           2026-10-05 together with the gun; the gun came back on 2026-11-17, the flange
+           and the wrist camera never touch the workpiece, so MoveIt should keep them clear. -->
+      <collision>
+        <geometry><mesh filename="package://piper_description/meshes/welding_gun/AgileX_PiPER_Flange.stl" scale="0.001 0.001 0.001"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0.0044"/>
+        <mass value="0.05"/>
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00002"/>
+      </inertial>
+    </link>
+    <joint name="piper_flange_mount" type="fixed">
+      <parent link="${parent}"/><child link="piper_flange"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+    <!-- Welding gun frame stays identical to link6 so arm_tcp and calibrations keep their
+         values. Torch: WeldTorch_Assembly.stl (mm, 2026-11-24), modelled in the flange
+         frame: its Ø39.8 spigot (z 3.7..7) sits in the flange recess. The STL has the
+         bracket along its +X+Y diagonal; the mesh is turned 135 deg about the flange axis
+         so the bracket points to link6 -X (camera side at joint6 = 0) and the 45.5 deg
+         neck brings the wire tip to (-10.4, 0, 166.3) mm, wire along +X+Z like the old gun.
+         Previous gun: 03_welding_gun.stl (see git history). -->
+    <link name="piper_welding_gun">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 2.3561944902"/>
+        <geometry><mesh filename="package://piper_description/meshes/welding_gun/WeldTorch_Assembly.stl" scale="0.001 0.001 0.001"/></geometry>
+        <material name="piper_gun_metal"><color rgba="0.35 0.38 0.42 1"/></material>
+      </visual>
+      <!-- Gun body + wire tip checked in sim and on the real robot (user request 2026-11-17). -->
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 2.3561944902"/>
+        <geometry><mesh filename="package://piper_description/meshes/welding_gun/WeldTorch_Assembly.stl" scale="0.001 0.001 0.001"/></geometry>
+      </collision>
+      <!-- Approximate prototype dynamics; no measured mass supplied with STL. -->
+      <inertial>
+        <origin xyz="-0.05 0 0.06"/>
+        <mass value="0.35"/>
+        <inertia ixx="0.0008" ixy="0" ixz="0" iyy="0.0008" iyz="0" izz="0.0003"/>
+      </inertial>
+    </link>
+    <!-- The 1.048 mm real-robot offset measured 2026-10-14 belonged to 03_welding_gun;
+         the new torch uses the CAD mount until its TCP is calibrated. -->
+    <xacro:property name="gun_mount_z" value="0.0"/>
+    <joint name="piper_welding_gun_mount" type="fixed">
+      <parent link="piper_flange"/><child link="piper_welding_gun"/>
+      <origin xyz="0 0 ${gun_mount_z}" rpy="0 0 0"/>
+    </joint>
+    <!-- Wire-tip TCP. TCP +X follows the wire. -->
+    <!-- Wire-tip TCP. TCP +X follows the wire. -->
+    <link name="arm_tcp"/>
+    <joint name="arm_tcp_joint" type="fixed">
+      <parent link="piper_welding_gun"/><child link="arm_tcp"/>
+      <origin xyz="${tcp_origin['xyz']}" rpy="${tcp_origin['rpy']}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="cell_tool" params="cell tool">
+    <xacro:piper_welding_gun parent="${tool['mount_link']}" tcp_origin="${tool['tcp_origin']}"/>
+  </xacro:macro>
+</robot>

@@ -21,9 +21,12 @@ find_package(ament_cmake REQUIRED)
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
 install(
-  DIRECTORY config launch  meshes rviz urdf mujoco_model
+  DIRECTORY config launch  meshes rviz urdf mujoco_model cell
   DESTINATION share/${PROJECT_NAME}
 )
+# Cell components (cell/robots/piper.yaml, cell/tools/piper_welding_gun.yaml) for
+# cell_description's catalog.
+ament_index_register_resource(cell_components)
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights

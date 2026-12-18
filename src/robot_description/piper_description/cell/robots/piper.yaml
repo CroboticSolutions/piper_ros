@@ -1,0 +1,35 @@
+kind: robot
+id: piper
+label: AgileX PiPER
+robot_name: piper
+xacro: urdf/cell/piper_cell_robot.xacro
+runtimes: [sim, mock, real]
+links:
+  world: world
+  base: base_link
+  flange: link6
+  flange_rpy: "0 0 0"          # link6 +Z is the tool axis
+calibration:
+  package: piper_description   # config/calibration/*_default.yaml
+  store_robot: piper
+  store_robot_env: ARMS_ROBOT_ID
+controllers:
+  sim: package://piper_gazebo/config/ros2_no_gripper_controllers.yaml
+  real: package://piper_no_gripper_moveit/config/ros2_welding_gun_controllers.yaml
+tools: [piper_welding_gun]
+cameras:
+  orbbec_gemini_336l:
+    parent_link: link5         # default; the calibration file's parent_link wins
+    prefix: {sim: camera, real: gemini}
+    sim_sensors:               # topics of the GUI's PiPER sim camera profile
+      color: {name: camera, topic: /piper/d435/color}
+      depth: {name: d435_depth, topic: /piper/d435/depth}
+    srdf_disable:
+      - ["{prefix}_link", link5, Adjacent]
+moveit:
+  package: piper_no_gripper_moveit
+  group: arm
+  srdf_xacro: package://piper_no_gripper_moveit/config/cell_robot.srdf.xacro
+  controllers: package://piper_no_gripper_moveit/config/moveit_controllers.yaml
+  notool_tip: link6
+  pipelines: [ompl, pilz_industrial_motion_planner]

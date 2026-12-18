@@ -1,0 +1,16 @@
+kind: tool
+id: piper_welding_gun
+label: PIPER WELDING GUN
+xacro: urdf/piper_welding_gun_macro.xacro
+tcp_link: arm_tcp
+# TCP from the calibration store (welding_gun_tcp: real and sim origin, wire_axis_tcp);
+# default YAML in the robot's calibration package.
+calibration:
+  mount: welding_gun_tcp
+  default: welding_gun_tcp_default.yaml
+wire_axis: [1, 0, 0]          # arm_tcp +X follows the wire (when the calibration has none)
+srdf:
+  disable_collisions:
+    - [link6, piper_flange, Adjacent]
+    - [piper_flange, piper_welding_gun, Adjacent]
+    - [link6, piper_welding_gun, Adjacent]

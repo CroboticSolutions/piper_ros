@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!--
+  AgileX PiPER as a cell robot (cell_description component `piper`).
+    cell_robot(cell)  world -> base_link, the arm, and ros2_control for cell.runtime:
+      sim   nominal kinematics, gz_ros2_control (GazeboSimSystem) with cell.robot.controllers
+      mock  measured kinematics, mock_components/GenericSystem
+      real  measured kinematics, piper_hardware/PiperSystem (bridge to the CAN node
+            piper_ctrl_single_node / piper_read_slave_joint: /joint_states in,
+            /piper/joint_commands out)
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find piper_description)/urdf/piper_arm_macro.xacro"/>
+  <xacro:include filename="$(find piper_no_gripper_moveit)/config/piper.ros2_control.xacro"/>
+
+  <xacro:macro name="cell_robot" params="cell">
+    <link name="world"/>
+    <joint name="fixed_base_joint" type="fixed">
+      <parent link="world"/>
+      <child link="base_link"/>
+    </joint>
+    <xacro:piper_arm measured_kinematics="${not cell['sim']}"/>
+
+    <xacro:if value="${cell['sim']}">
+      <xacro:piper_arm_gazebo/>
+      <xacro:piper_gz_ros2_control/>
+      <gazebo>
+        <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+          <parameters>${cell['robot']['controllers']}</parameters>
+          <hold_joints>true</hold_joints><position_proportional_gain>0.1</position_proportional_gain>
+        </plugin>
+      </gazebo>
+      <!-- GUI sim camera API: oak_right_camera_optical_frame aliases the simulated wrist
+           camera's colour optical frame (prefix `camera`). -->
+      <xacro:if value="${len(cell['cameras']) > 0}">
+        <link name="oak_right_camera_optical_frame"/>
+        <joint name="piper_sim_optical_alias" type="fixed">
+          <parent link="${cell['cameras'][0]['prefix']}_color_optical_frame"/>
+          <child link="oak_right_camera_optical_frame"/>
+        </joint>
+      </xacro:if>
+    </xacro:if>
+
+    <xacro:unless value="${cell['sim']}">
+      <xacro:piper_ros2_control name="PiperCommandBridge"
+          initial_positions_file="$(find piper_no_gripper_moveit)/config/initial_positions.yaml"
+          use_mock_hardware="${cell['runtime'] == 'mock'}"/>
+    </xacro:unless>
+  </xacro:macro>
+</robot>
