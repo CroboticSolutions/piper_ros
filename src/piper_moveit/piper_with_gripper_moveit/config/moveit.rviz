@@ -7,7 +7,6 @@ Panels:
     - /Kamera1
     - /Welding1
     - /Scan i registracija1
-    - /WiLoR ruka1
     - /Kalibracija1
     Splitter Ratio: 0.6
   Tree Height: 560
@@ -272,7 +271,7 @@ Visualization Manager:
         Filter size: 10
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /trajectory_3d
+        Value: /welding/planner/seam_marker
       Enabled: false
       Value: false
     - Class: rviz_default_plugins/Path
@@ -291,7 +290,7 @@ Visualization Manager:
         Filter size: 10
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /trajectory_path
+        Value: /welding/planner/seam_path
       Enabled: false
       Value: false
     Enabled: true
@@ -343,96 +342,6 @@ Visualization Manager:
       Value: false
     Enabled: true
     Name: Scan i registracija
-    Value: true
-  - Class: rviz_common/Group
-    Displays:
-    - Class: rviz_default_plugins/MarkerArray
-      Name: Mesh ruke
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /wilor/mesh_markers
-      Enabled: false
-      Value: false
-    - Class: rviz_default_plugins/MarkerArray
-      Name: Osi ruke debug
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /wilor/debug_axes
-      Enabled: false
-      Value: false
-    - Class: rviz_default_plugins/Pose
-      Name: Poza ruke
-      Shape: Axes
-      Axes Length: 0.08
-      Axes Radius: 0.01
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /wilor/hand_pose
-      Enabled: false
-      Value: false
-    - Class: rviz_default_plugins/Pose
-      Name: Vrh kaziprsta
-      Shape: Axes
-      Axes Length: 0.04
-      Axes Radius: 0.005
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /wilor/index_fingertip
-      Enabled: false
-      Value: false
-    - Class: rviz_default_plugins/Pose
-      Name: Kontaktna tocka
-      Shape: Axes
-      Axes Length: 0.04
-      Axes Radius: 0.005
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /wilor/index_contact_point
-      Enabled: false
-      Value: false
-    - Class: rviz_default_plugins/PointCloud2
-      Name: Vrhovi mesha
-      Alpha: 1
-      Color: 255; 255; 255
-      Color Transformer: FlatColor
-      Decay Time: 0
-      Position Transformer: XYZ
-      Selectable: true
-      Size (Pixels): 3
-      Size (m): 0.01
-      Style: Points
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Best Effort
-        Value: /wilor/hand_visual_vertices
-      Use Fixed Frame: true
-      Enabled: false
-      Value: false
-    Enabled: true
-    Name: WiLoR ruka
     Value: true
   - Class: rviz_common/Group
     Displays:
